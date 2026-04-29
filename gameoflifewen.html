@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>*31_JU3G0_D3_14_V1D4*</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #0a0a12;
+    --panel: #0d0d1a;
+    --border: #1a1a3e;
+    --cyan: #00f0ff;
+    --magenta: #ff00aa;
+    --yellow: #f0ff00;
+    --green: #00ff88;
+    --red: #ff3355;
+    --purple: #aa44ff;
+    --text: #c0c0e0;
+    --dim: #3a3a5e;
+    --cell-alive: #00f0ff;
+    --cell-die1: #aa66ff;
+    --cell-die2: #663399;
+    --cell-die3: #331155;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', 'Courier New', monospace;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+
+  #tui-frame {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    padding: 0;
+    max-width: 1100px;
+    width: 98vw;
+    box-shadow: 0 0 40px rgba(0, 240, 255, 0.05), 0 0 80px rgba(170, 68, 255, 0.03);
+  }
+
+  .title-bar {
+    background: linear-gradient(90deg, #1a0a2e, #0a1a2e);
+    border-bottom: 1px solid var(--border);
+    padding: 6px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--cyan);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+  }
+  .title-bar .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .title-bar .dot.r { background: var(--red); box-shadow: 0 0 6px var(--red); }
+  .title-bar .dot.y { background: var(--yellow); box-shadow: 0 0 6px var(--yellow); }
+  .title-bar .dot.g { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .title-bar .sep { color: var(--dim); margin: 0 8px; }
+  .title-bar .title-text { color: var(--magenta); font-weight: 700; text-shadow: 0 0 10px rgba(255,0,170,0.5); }
+
+  .main-layout {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .canvas-wrap {
+    flex: 1;
+    min-width: 300px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  #gameCanvas {
+    border: 1px solid var(--border);
+    cursor: crosshair;
+    image-rendering: pixelated;
+    background: #05050a;
+  }
+
+  .stats-bar {
+    width: 100%;
+    margin-top: 8px;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    background: #08081a;
+    font-size: 11px;
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    color: var(--dim);
+  }
+  .stats-bar span.val { color: var(--green); font-weight: 700; }
+  .stats-bar .label { color: var(--dim); }
+  .stats-bar .sep2 { color: var(--border); }
+
+  .controls-panel {
+    width: 260px;
+    border-left: 1px solid var(--border);
+    padding: 12px;
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .ctrl-section {
+    border: 1px solid var(--border);
+    padding: 10px;
+    background: #08081a;
+  }
+
+  .ctrl-section h3 {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--cyan);
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 4px;
+    text-shadow: 0 0 8px rgba(0,240,255,0.3);
+  }
+
+  .ctrl-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .ctrl-row label { color: var(--dim); font-size: 11px; }
+  .ctrl-row .val { color: var(--yellow); font-weight: 700; font-size: 11px; min-width: 30px; text-align: right; }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 110px;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--cyan);
+    box-shadow: 0 0 8px var(--cyan);
+    cursor: pointer;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--cyan);
+    box-shadow: 0 0 8px var(--cyan);
+    cursor: pointer;
+    border: none;
+  }
+
+  .btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 5px 10px;
+    border: 1px solid var(--border);
+    background: #0a0a1e;
+    color: var(--text);
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    transition: all 0.15s;
+    flex: 1;
+  }
+  .btn:hover {
+    border-color: var(--cyan);
+    color: var(--cyan);
+    box-shadow: 0 0 10px rgba(0,240,255,0.15);
+  }
+  .btn.active {
+    background: rgba(0,240,255,0.1);
+    border-color: var(--cyan);
+    color: var(--cyan);
+    box-shadow: 0 0 12px rgba(0,240,255,0.2);
+  }
+  .btn.magenta:hover { border-color: var(--magenta); color: var(--magenta); box-shadow: 0 0 10px rgba(255,0,170,0.15); }
+  .btn.red:hover { border-color: var(--red); color: var(--red); box-shadow: 0 0 10px rgba(255,51,85,0.15); }
+
+  .btn-row { display: flex; gap: 4px; }
+
+  .key-hint {
+    font-size: 9px;
+    color: var(--dim);
+    margin-top: 4px;
+    line-height: 1.6;
+  }
+  .key-hint kbd {
+    background: var(--border);
+    padding: 1px 5px;
+    border-radius: 2px;
+    color: var(--cyan);
+    font-family: inherit;
+  }
+
+  .theme-swatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 4px;
+    vertical-align: middle;
+    border: 1px solid var(--border);
+  }
+
+  .color-options {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+  }
+  .color-opt {
+    width: 22px;
+    height: 22px;
+    border: 2px solid var(--border);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .color-opt:hover, .color-opt.active {
+    border-color: #fff;
+    transform: scale(1.15);
+    box-shadow: 0 0 8px currentColor;
+  }
+
+  .status-indicator {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    margin-right: 4px;
+  }
+  .status-indicator.running { background: var(--green); box-shadow: 0 0 6px var(--green); animation: pulse 1s infinite; }
+  .status-indicator.stopped { background: var(--red); box-shadow: 0 0 6px var(--red); }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .scanline {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.03) 2px,
+      rgba(0,0,0,0.03) 4px
+    );
+    z-index: 9999;
+  }
+
+  @media (max-width: 700px) {
+    .main-layout { flex-direction: column; }
+    .controls-panel { width: 100%; border-left: none; border-top: 1px solid var(--border); flex-direction: row; flex-wrap: wrap; }
+    .ctrl-section { flex: 1; min-width: 200px; }
+    #gameCanvas { width: 100% !important; height: auto !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="scanline"></div>
+
+<div id="tui-frame">
+  <div class="title-bar">
+    <div class="dot r"></div>
+    <div class="dot y"></div>
+    <div class="dot g"></div>
+    <span class="sep">│</span>
+    <span class="title-text">El_JUEGO_DE_LA_VIDA</span>
+    <span class="sep">│</span>
+    <span style="color:var(--dim)">:::::: v0.6::::::</span>
+    <span class="sep">│</span>
+    <span style="color:var(--dim)">TOROIDAL</span>
+  </div>
+
+  <div class="main-layout">
+    <div class="canvas-wrap">
+      <canvas id="gameCanvas"></canvas>
+      <div class="stats-bar">
+        <div><span class="label">GEN: </span><span class="val" id="statGen">0</span></div>
+        <div><span class="label">POBLACIÓN: </span><span class="val" id="statPop">0</span></div>
+        <div><span class="label">DENSIDAD: </span><span class="val" id="statDen">0%</span></div>
+        <div><span class="label">ESTADO: </span><span class="val" id="statState">DETENIDO</span></div>
+        <div><span class="label">TPS: </span><span class="val" id="statTPS">0</span></div>
+      </div>
+    </div>
+
+    <div class="controls-panel">
+      <div class="ctrl-section">
+        <h3><span class="status-indicator stopped" id="statusDot"></span>Control</h3>
+        <div class="btn-row">
+          <button class="btn" id="btnPlay" onclick="togglePlay()">▶ PLAY</button>
+          <button class="btn" id="btnStep" onclick="stepOnce()">STEP</button>
+        </div>
+        <div class="btn-row" style="margin-top:4px;">
+          <button class="btn magenta" onclick="randomize()">◈ RANDOM</button>
+          <button class="btn red" onclick="clearAll()">✕ CLEAR</button>
+        </div>
+      </div>
+
+      <div class="ctrl-section">
+        <h3>⚙ Parámetros</h3>
+        <div class="ctrl-row">
+          <label>VELOCIDAD</label>
+          <input type="range" id="speedSlider" min="1" max="60" value="15" oninput="updateSpeed()">
+          <span class="val" id="speedVal">15</span>
+        </div>
+        <div class="ctrl-row">
+          <label>CURSOR</label>
+          <input type="range" id="cursorSlider" min="1" max="12" value="3" oninput="updateCursor()">
+          <span class="val" id="cursorVal">3</span>
+        </div>
+        <div class="ctrl-row">
+          <label>FADE-OUT</label>
+          <input type="range" id="fadeSlider" min="0" max="20" value="8" oninput="updateFade()">
+          <span class="val" id="fadeVal">8</span>
+        </div>
+      </div>
+
+      <div class="ctrl-section">
+        <h3>◆ Paleta</h3>
+        <div class="color-options" id="paletteOptions"></div>
+      </div>
+
+      <div class="ctrl-section">
+        <h3>⌨ Atajos</h3>
+        <div class="key-hint">
+          <kbd>SPACE</kbd> Play / Pause<br>
+          <kbd>S</kbd> Step (un frame)<br>
+          <kbd>R</kbd> Randomizar<br>
+          <kbd>C</kbd> Limpiar todo<br>
+          <kbd>G</kbd> Toggle grilla<br>
+          <kbd>+/-</kbd> Velocidad<br>
+          <kbd>[ / ]</kbd> Tamaño cursor<br>
+          <kbd>LMB</kbd> Dibujar &nbsp; <kbd>RMB</kbd> Borrar
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── CONFIG ───
+const COLS = 100;
+const ROWS = 75;
+const CELL_SIZE = 8;
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = COLS * CELL_SIZE;
+canvas.height = ROWS * CELL_SIZE;
+
+// ─── PALETTES ───
+const palettes = [
+  { name: 'CYAN',    alive: '#00f0ff', die: ['#aa66ff','#663399','#331155'], glow: 'rgba(0,240,255,' },
+  { name: 'MAGENTA', alive: '#ff00aa', die: ['#ff66cc','#cc3388','#661144'], glow: 'rgba(255,0,170,' },
+  { name: 'GREEN',   alive: '#00ff88', die: ['#66ffbb','#33cc88','#116644'], glow: 'rgba(0,255,136,' },
+  { name: 'YELLOW',  alive: '#f0ff00', die: ['#ffcc33','#cc9900','#664400'], glow: 'rgba(240,255,0,' },
+  { name: 'RED',     alive: '#ff3355', die: ['#ff8888','#cc4444','#661111'], glow: 'rgba(255,51,85,' },
+  { name: 'PURPLE',  alive: '#aa44ff', die: ['#cc88ff','#8833cc','#441166'], glow: 'rgba(170,68,255,' },
+  { name: 'WHITE',   alive: '#e0e0ff', die: ['#9999bb','#666688','#333344'], glow: 'rgba(224,224,255,' },
+];
+
+let currentPalette = 0;
+
+// ─── STATE ───
+let grid = [];
+let fadeGrid = []; // tracks remaining fade frames for dying cells
+let playing = false;
+let generation = 0;
+let population = 0;
+let speed = 15; // generations per second
+let cursorSize = 3;
+let fadeFrames = 8;
+let showGrid = true;
+let mouseDown = false;
+let mouseButton = 0; // 0=left(draw), 2=right(erase)
+let lastDrawnCell = null;
+let lastTime = 0;
+let accumulator = 0;
+let tpsCounter = 0;
+let tpsTime = 0;
+let currentTPS = 0;
+
+// ─── INIT ───
+function initGrid() {
+  grid = [];
+  fadeGrid = [];
+  for (let y = 0; y < ROWS; y++) {
+    grid[y] = [];
+    fadeGrid[y] = [];
+    for (let x = 0; x < COLS; x++) {
+      grid[y][x] = 0;
+      fadeGrid[y][x] = 0;
+    }
+  }
+  generation = 0;
+  population = 0;
+}
+
+function randomize() {
+  initGrid();
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      grid[y][x] = Math.random() < 0.25 ? 1 : 0;
+    }
+  }
+  countPopulation();
+  updateStats();
+}
+
+function clearAll() {
+  initGrid();
+  countPopulation();
+  updateStats();
+}
+
+// ─── TOROIDAL NEIGHBORS ───
+function countNeighbors(x, y) {
+  let count = 0;
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      if (dx === 0 && dy === 0) continue;
+      let nx = (x + dx + COLS) % COLS;
+      let ny = (y + dy + ROWS) % ROWS;
+      count += grid[ny][nx];
+    }
+  }
+  return count;
+}
+
+// ─── GAME STEP ───
+function gameStep() {
+  let newGrid = [];
+  let newFade = [];
+
+  for (let y = 0; y < ROWS; y++) {
+    newGrid[y] = [];
+    newFade[y] = [];
+    for (let x = 0; x < COLS; x++) {
+      let n = countNeighbors(x, y);
+      let alive = grid[y][x];
+
+      if (alive) {
+        // Cell stays alive or dies
+        if (n === 2 || n === 3) {
+          newGrid[y][x] = 1;
+          newFade[y][x] = 0;
+        } else {
+          newGrid[y][x] = 0;
+          newFade[y][x] = fadeFrames; // start fading
+        }
+      } else {
+        // Birth
+        if (n === 3) {
+          newGrid[y][x] = 1;
+          newFade[y][x] = 0;
+        } else {
+          newGrid[y][x] = 0;
+          // Decrease existing fade
+          newFade[y][x] = Math.max(0, fadeGrid[y][x] - 1);
+        }
+      }
+    }
+  }
+
+  // Handle fade decay for cells that were alive and are still alive (no change needed)
+  // and for cells that were already fading
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      if (!newGrid[y][x] && fadeGrid[y][x] > 0 && newFade[y][x] === 0) {
+        // This was already fading, decrement was applied above
+        // Already handled
+      }
+    }
+  }
+
+  grid = newGrid;
+  fadeGrid = newFade;
+  generation++;
+  countPopulation();
+  tpsCounter++;
+}
+
+function countPopulation() {
+  population = 0;
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      population += grid[y][x];
+    }
+  }
+}
+
+// ─── RENDERING ───
+function render() {
+  const pal = palettes[currentPalette];
+  ctx.fillStyle = '#05050a';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const pad = 1;
+  const cs = CELL_SIZE;
+
+  // Draw cells
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      let px = x * cs;
+      let py = y * cs;
+
+      if (grid[y][x]) {
+        // Alive cell
+        ctx.fillStyle = pal.alive;
+        ctx.shadowColor = pal.glow + '0.6)';
+        ctx.shadowBlur = 6;
+        ctx.fillRect(px + pad, py + pad, cs - pad * 2, cs - pad * 2);
+        ctx.shadowBlur = 0;
+
+        // Inner bright core
+        ctx.fillStyle = '#ffffff';
+        ctx.globalAlpha = 0.25;
+        ctx.fillRect(px + pad + 1, py + pad + 1, cs - pad * 2 - 2, cs - pad * 2 - 2);
+        ctx.globalAlpha = 1;
+      } else if (fadeGrid[y][x] > 0) {
+        // Dying cell with fade
+        let fadeRatio = fadeGrid[y][x] / fadeFrames;
+        let colorIndex = Math.min(pal.die.length - 1, Math.floor((1 - fadeRatio) * pal.die.length));
+        let col = pal.die[Math.min(colorIndex, pal.die.length - 1)];
+
+        ctx.globalAlpha = fadeRatio * 0.8;
+        ctx.fillStyle = col;
+        ctx.shadowColor = pal.glow + (fadeRatio * 0.3) + ')';
+        ctx.shadowBlur = 3 * fadeRatio;
+        ctx.fillRect(px + pad, py + pad, cs - pad * 2, cs - pad * 2);
+        ctx.shadowBlur = 0;
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
+
+  // Draw grid
+  if (showGrid) {
+    ctx.strokeStyle = 'rgba(30, 30, 70, 0.5)';
+    ctx.lineWidth = 0.5;
+    ctx.beginPath();
+    for (let x = 0; x <= COLS; x++) {
+      ctx.moveTo(x * cs, 0);
+      ctx.lineTo(x * cs, ROWS * cs);
+    }
+    for (let y = 0; y <= ROWS; y++) {
+      ctx.moveTo(0, y * cs);
+      ctx.lineTo(COLS * cs, y * cs);
+    }
+    ctx.stroke();
+
+    // Toroidal edge indicators
+    ctx.strokeStyle = 'rgba(0, 240, 255, 0.08)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(0, 0, COLS * cs, ROWS * cs);
+  }
+}
+
+// ─── STATS ───
+function updateStats() {
+  document.getElementById('statGen').textContent = generation;
+  document.getElementById('statPop').textContent = population;
+  document.getElementById('statDen').textContent = (population / (COLS * ROWS) * 100).toFixed(1) + '%';
+  document.getElementById('statState').textContent = playing ? 'ACTIVO' : 'DETENIDO';
+  document.getElementById('statTPS').textContent = currentTPS;
+
+  const dot = document.getElementById('statusDot');
+  dot.className = 'status-indicator ' + (playing ? 'running' : 'stopped');
+}
+
+// ─── CONTROLS ───
+function togglePlay() {
+  playing = !playing;
+  document.getElementById('btnPlay').textContent = playing ? '❚❚ PAUSE' : '▶ PLAY';
+  document.getElementById('btnPlay').classList.toggle('active', playing);
+  updateStats();
+}
+
+function stepOnce() {
+  if (playing) togglePlay();
+  gameStep();
+  render();
+  updateStats();
+}
+
+function updateSpeed() {
+  speed = parseInt(document.getElementById('speedSlider').value);
+  document.getElementById('speedVal').textContent = speed;
+}
+
+function updateCursor() {
+  cursorSize = parseInt(document.getElementById('cursorSlider').value);
+  document.getElementById('cursorVal').textContent = cursorSize;
+}
+
+function updateFade() {
+  fadeFrames = parseInt(document.getElementById('fadeSlider').value);
+  document.getElementById('fadeVal').textContent = fadeFrames;
+}
+
+// ─── PALETTE UI ───
+function buildPaletteUI() {
+  const container = document.getElementById('paletteOptions');
+  palettes.forEach((p, i) => {
+    const div = document.createElement('div');
+    div.className = 'color-opt' + (i === currentPalette ? ' active' : '');
+    div.style.background = p.alive;
+    div.style.color = p.alive;
+    div.title = p.name;
+    div.onclick = () => {
+      currentPalette = i;
+      document.querySelectorAll('.color-opt').forEach((el, j) => {
+        el.classList.toggle('active', j === i);
+      });
+    };
+    container.appendChild(div);
+  });
+}
+
+// ─── MOUSE / TOUCH ───
+function getCellFromEvent(e) {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const mx = (e.clientX - rect.left) * scaleX;
+  const my = (e.clientY - rect.top) * scaleY;
+  return {
+    x: Math.floor(mx / CELL_SIZE),
+    y: Math.floor(my / CELL_SIZE)
+  };
+}
+
+function drawAt(cx, cy, value) {
+  const half = Math.floor(cursorSize / 2);
+  for (let dy = -half; dy <= half; dy++) {
+    for (let dx = -half; dx <= half; dx++) {
+      let nx = (cx + dx + COLS) % COLS;
+      let ny = (cy + dy + ROWS) % ROWS;
+      // Only apply if within the actual cursor brush (circular-ish)
+      if (Math.abs(dx) <= half && Math.abs(dy) <= half) {
+        if (value === 1) {
+          grid[ny][nx] = 1;
+          fadeGrid[ny][nx] = 0;
+        } else {
+          grid[ny][nx] = 0;
+          fadeGrid[ny][nx] = 0;
+        }
+      }
+    }
+  }
+  countPopulation();
+}
+
+canvas.addEventListener('mousedown', (e) => {
+  e.preventDefault();
+  mouseDown = true;
+  mouseButton = e.button;
+  const cell = getCellFromEvent(e);
+  lastDrawnCell = cell;
+  let val = (mouseButton === 2) ? 0 : 1;
+  drawAt(cell.x, cell.y, val);
+  render();
+  updateStats();
+});
+
+canvas.addEventListener('mousemove', (e) => {
+  if (!mouseDown) return;
+  const cell = getCellFromEvent(e);
+  if (lastDrawnCell && cell.x === lastDrawnCell.x && cell.y === lastDrawnCell.y) return;
+  lastDrawnCell = cell;
+  let val = (mouseButton === 2) ? 0 : 1;
+  drawAt(cell.x, cell.y, val);
+  render();
+  updateStats();
+});
+
+canvas.addEventListener('mouseup', () => {
+  mouseDown = false;
+  lastDrawnCell = null;
+});
+
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+canvas.addEventListener('mouseleave', () => {
+  mouseDown = false;
+  lastDrawnCell = null;
+});
+
+// Touch support
+canvas.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  mouseDown = true;
+  mouseButton = 0;
+  const touch = e.touches[0];
+  const cell = getCellFromEvent(touch);
+  lastDrawnCell = cell;
+  drawAt(cell.x, cell.y, 1);
+  render();
+  updateStats();
+});
+
+canvas.addEventListener('touchmove', (e) => {
+  e.preventDefault();
+  if (!mouseDown) return;
+  const touch = e.touches[0];
+  const cell = getCellFromEvent(touch);
+  if (lastDrawnCell && cell.x === lastDrawnCell.x && cell.y === lastDrawnCell.y) return;
+  lastDrawnCell = cell;
+  drawAt(cell.x, cell.y, 1);
+  render();
+  updateStats();
+});
+
+canvas.addEventListener('touchend', () => {
+  mouseDown = false;
+  lastDrawnCell = null;
+});
+
+// ─── KEYBOARD ───
+document.addEventListener('keydown', (e) => {
+  switch (e.key.toLowerCase()) {
+    case ' ':
+      e.preventDefault();
+      togglePlay();
+      break;
+    case 's':
+      stepOnce();
+      break;
+    case 'r':
+      randomize();
+      break;
+    case 'c':
+      clearAll();
+      render();
+      updateStats();
+      break;
+    case 'g':
+      showGrid = !showGrid;
+      break;
+    case '+':
+    case '=':
+      e.preventDefault();
+      speed = Math.min(60, speed + 5);
+      document.getElementById('speedSlider').value = speed;
+      document.getElementById('speedVal').textContent = speed;
+      break;
+    case '-':
+      e.preventDefault();
+      speed = Math.max(1, speed - 5);
+      document.getElementById('speedSlider').value = speed;
+      document.getElementById('speedVal').textContent = speed;
+      break;
+    case '[':
+      cursorSize = Math.max(1, cursorSize - 1);
+      document.getElementById('cursorSlider').value = cursorSize;
+      document.getElementById('cursorVal').textContent = cursorSize;
+      break;
+    case ']':
+      cursorSize = Math.min(12, cursorSize + 1);
+      document.getElementById('cursorSlider').value = cursorSize;
+      document.getElementById('cursorVal').textContent = cursorSize;
+      break;
+  }
+});
+
+// ─── MAIN LOOP ───
+function mainLoop(timestamp) {
+  requestAnimationFrame(mainLoop);
+
+  const dt = timestamp - lastTime;
+  lastTime = timestamp;
+
+  // TPS counter
+  if (timestamp - tpsTime >= 1000) {
+    currentTPS = tpsCounter;
+    tpsCounter = 0;
+    tpsTime = timestamp;
+    updateStats();
+  }
+
+  if (playing) {
+    accumulator += dt;
+    const interval = 1000 / speed;
+    while (accumulator >= interval) {
+      gameStep();
+      accumulator -= interval;
+    }
+  }
+
+  render();
+}
+
+// ─── BOOT ───
+initGrid();
+buildPaletteUI();
+randomize();
+updateStats();
+lastTime = performance.now();
+requestAnimationFrame(mainLoop);
+</script>
+</body>
+</html>
